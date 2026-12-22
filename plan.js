@@ -16,7 +16,20 @@ export function tidy(raw) {
 
 // heard drops words the reader made up in a silence, which it likes to do at the end of a recording.
 // Word times are loose, so a real word may sit beside its sound, but never far from it.
-export const heard = (words, loud) => words.filter(w => loud.some(([a, b]) => w.start < b + .5 && w.end > a - .5));
+export const heard = (words, loud) => unsaid(words.filter(w => loud.some(([a, b]) => w.start < b + .5 && w.end > a - .5)), loud);
+
+// Over music with no talking, the reader likes to write a sign-off that nobody said. A real one comes soon after
+// other words, or has a new sound starting right where it is said. Without either, it is dropped.
+const SIGNOFF = /^(bye( bye)*|you|thank you|(thanks|thank you)( so much)? for watching)$/;
+function unsaid(words, loud) {
+  const out = [];
+  for (let i = 0; i < words.length;) {
+    let n = Math.min(6, words.length - i); for (; n; n--) { const next = words[i + n]; if (SIGNOFF.test(words.slice(i, i + n).map(w => bare(w.text)).join(' ')) && (!next || /[.!?]$/.test(words[i + n - 1].text))) break; }
+    const at = words[i].start, last = out.at(-1); // the end of a word is often stretched to the next one, so its start counts too
+    if (n && !(last && at - Math.min(last.end, last.start + .4) < 1) && !loud.some(([a]) => Math.abs(a - at) < .5)) i += n; else for (let k = Math.max(1, n); k; k--) out.push(words[i++]);
+  }
+  return out;
+}
 
 // voiced finds where there is sound that stands out from the background, as [start, end] pairs.
 export function voiced(pcm, rate) {
@@ -28,6 +41,12 @@ export function voiced(pcm, rate) {
   const line = quiet + Math.max(5, (loud - quiet) * .3), out = [];
   db.forEach((v, i) => { if (v < line) return; const a = i * STEP, b = a + STEP, l = out.at(-1); if (l && a - l[1] < .12) l[1] = b; else out.push([a, b]); });
   return out.filter(([a, b]) => b - a > .05);
+}
+
+// unread says where to start listening again when the reader stopped early, or null if it got to the end of the talking.
+export function unread(loud, end) {
+  const rest = loud.filter(([, b]) => b > end + .4), left = rest.reduce((n, [a, b]) => n + b - Math.max(a, end), 0);
+  return left > .8 ? Math.max(end, rest[0][0] - .1) : null;
 }
 
 // restarts finds a phrase that was started, dropped and said again. The first go is the one to cut.

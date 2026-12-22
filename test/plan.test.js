@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { plan, voiced, tidy, heard, captions, restarts, isUm, toNew, toOld, wording } from '../plan.js';
+import { plan, voiced, unread, tidy, heard, captions, restarts, isUm, toNew, toOld, wording } from '../plan.js';
 
 // Words said back to back from a start time, .3 s each.
 const say = (at, text) => text.split(' ').map((t, i) => ({ text: t, start: at + i * .3, end: at + i * .3 + .28 }));
@@ -12,6 +12,15 @@ test('ums', () => { for (const t of ['um', 'Umm,', 'UMM.', 'uh', 'Uhh', 'er', 'e
 test('joins split words and skips sound labels', () => assert.deepEqual(tidy([{ text: ' Uh', start: 1, end: 1.1 }, { text: '-huh.', start: 1.1, end: 1.5 }, { text: ' [Music]', start: 2, end: 3 }]), [{ text: 'Uh-huh.', start: 1, end: 1.5 }]));
 
 test('drops words made up in a silence', () => { const ws = [...say(1, 'more tips'), { text: 'you', start: 3.2, end: 4.6 }, { text: 'soft', start: 1.62, end: 1.8 }]; assert.deepEqual(heard(ws, [[1, 1.58]]).map(w => w.text), ['more', 'tips', 'soft']); assert.deepEqual(tidy([{ text: ' .', start: 1, end: 2 }]), []); });
+test('drops a sign-off made up over music, and keeps a real one', () => {
+  const said = (ws, loud) => heard(ws, loud).map(w => w.text).join(' '), talk = say(1, 'then you brew.');
+  assert.equal(said([...talk, ...say(4, 'Thanks for watching!')], [[1, 9]]), 'then you brew.'); assert.equal(said([...talk, ...say(4, 'Bye!'), ...say(6, 'Bye!')], [[1, 9]]), 'then you brew.');
+  assert.equal(said([{ text: 'brew.', start: 1, end: 2.5 }, ...say(2.5, 'Bye!')], [[1, 9]]), 'brew.'); // the reader stretched the last word
+  assert.equal(said(say(5, 'Bye!'), [[0, 9]]), ''); // music and nothing else
+  assert.equal(said([...talk, ...say(4, 'Thanks for watching!')], [[1, 1.9], [3.9, 5]]), 'then you brew. Thanks for watching!'); // said after a pause
+  assert.equal(said([...talk, ...say(2.2, 'Thank you for watching. Bye!')], [[1, 9]]), 'then you brew. Thank you for watching. Bye!'); // said straight away, over music
+  assert.equal(said([...talk, ...say(4, 'you can pour. Thank you all.')], [[1, 9]]), 'then you brew. you can pour. Thank you all.');
+});
 test('cuts long pauses and keeps every word', () => {
   const a = say(1, 'this is the start'), b = say(5, 'and this is more'), p = plan([...a, ...b], loudOf(a, b), 8);
   assert.equal(kept(p), 'this is the start and this is more'); assert.equal(p.keep.length, 2); assert(p.stats.after < 3.2); assert.equal(p.stats.pauses, 3);
@@ -41,3 +50,10 @@ test('captions are short, in order, and hold only kept words', () => {
 test('finds sound above the background', () => { const r = 8000, x = new Float32Array(r * 4); for (let i = 0; i < x.length; i++) x[i] = Math.sin(i) * (i > r && i < 2 * r ? .3 : .002); const v = voiced(x, r); assert.equal(v.length, 1); assert(Math.abs(v[0][0] - 1) < .05 && Math.abs(v[0][1] - 2) < .05); });
 test('steady sound has no pauses', () => { const x = new Float32Array(16000).map((_, i) => Math.sin(i) * .1); assert.deepEqual(voiced(x, 8000), [[0, 2]]); });
 test('title and hashtags use only what was said', () => { const w = wording(say(0, 'Hey guys, here is how to clean your keyboard. The keyboard needs a brush.').map(x => ({ ...x, why: '' }))); assert.equal(w.title, 'Here is how to clean your keyboard'); assert.match(w.caption, /#keyboard/); });
+test('goes back for talking the reader skipped', () => {
+  const loud = [[0, 1], [1.5, 3], [4, 6]];
+  assert.equal(unread(loud, 6), null); assert.equal(unread(loud, 5.7), null); // the end of the last word is a little loose
+  assert.equal(unread(loud, .9), 1.4); assert.equal(unread(loud, 3), 3.9);
+  assert.equal(unread([[0, 1], [4, 4.3]], 1), null); // a knock at the end isn't talking
+  assert.equal(unread([[0, 9]], 2), 2); // steady background sound
+});
