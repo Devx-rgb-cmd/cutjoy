@@ -1,9 +1,9 @@
-import { plan, voiced, tidy, captions, wording } from './plan.js';
+import { plan, voiced, tidy, heard, captions, wording } from './plan.js';
 import { openVideo, readSound, resample, findFocus, make, Trouble, RATE } from './film.js';
 
 const $ = s => document.querySelector(s), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 const SETS = { pace: 'quick', look: 'pop', frame: 'fill', ums: true, redo: true, zoom: true };
-let set = { ...SETS }, src, pcm, loud, words, now, film, name, job = 0, halt, ear, took = 0, own = false;
+let set = { ...SETS }, src, pcm, loud, spoke, words, now, film, name, job = 0, halt, ear, took = 0, own = false;
 
 // Keeps a copy for use without internet.
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -32,7 +32,7 @@ export async function load(file) {
     loud = voiced(pcm, RATE);
     step('Writing down what you said', .1, 'The first video takes longer, because the speech reader has to load.');
     const [raw, focus] = await Promise.all([hear(await resample(pcm, RATE, 16000), p => me === job && step('Writing down what you said', .1 + p * .3, '')), src.w / src.h < .6 ? .5 : findFocus(src)]); if (me !== job) return;
-    words = tidy(raw); set.focus = focus;
+    spoke = tidy(raw); words = heard(spoke, loud); set.focus = focus;
     await build(me, .4); took = performance.now() - t0; $('#took').textContent = `Made in ${clock(took / 1000)}, on this computer.`;
   } catch (e) { if (me === job) fail(e); }
 }
@@ -91,4 +91,4 @@ const tape = $('.tape'); let seed = 7; const rnd = () => (seed = seed * 16807 % 
 for (let k = 0; k < 14; k++) { for (let i = 0, n = 10 + rnd() * 9; i < n; i++) bar(22 + 74 * rnd() * Math.sin(Math.PI * (i + .6) / (n + .6)), tape); const s = el('span'); if (k % 3 === 1) { s.style.setProperty('--w', '74px'); s.append(el('b', '', 'umm')); } else { s.style.setProperty('--w', 46 + rnd() * 90 + 'px'); for (let i = 0; i < 9; i++) bar(4, s); } tape.append(s); }
 
 // For the self-test.
-window.cutjoy = { load, get state() { return { job, page: ['start', 'busy', 'done'].find(m => !$('#' + m).hidden), step: $('#step').textContent, oops: $('#oops').textContent, words, now, set, took, size: film?.blob.size }; }, get blob() { return film?.blob; } };
+window.cutjoy = { load, get state() { return { job, page: ['start', 'busy', 'done'].find(m => !$('#' + m).hidden), step: $('#step').textContent, oops: $('#oops').textContent, words, spoke, loud, now, set, took, size: film?.blob.size }; }, get blob() { return film?.blob; } };

@@ -7,12 +7,16 @@ export const bare = t => t.toLowerCase().replace(/[^\p{L}\p{N}'-]/gu, '').replac
 export function tidy(raw) {
   const out = [];
   for (const w of raw) {
-    const text = w.text.trim(); if (!text || /^[[(*♪].*[\])*♪]?$/.test(text)) continue;
+    const text = w.text.trim(); if (!/[\p{L}\p{N}]/u.test(text) || /^[[(*♪].*[\])*♪]?$/.test(text)) continue;
     const last = out.at(-1);
     if (last && /^[-'’%]/.test(text)) { last.text += text; last.end = Math.max(last.end, w.end ?? last.end); } else out.push({ text, start: w.start, end: Math.max(w.start + .05, w.end ?? w.start + .3) });
   }
   return out;
 }
+
+// heard drops words the reader made up in a silence, which it likes to do at the end of a recording.
+// Word times are loose, so a real word may sit beside its sound, but never far from it.
+export const heard = (words, loud) => words.filter(w => loud.some(([a, b]) => w.start < b + .5 && w.end > a - .5));
 
 // voiced finds where there is sound that stands out from the background, as [start, end] pairs.
 export function voiced(pcm, rate) {

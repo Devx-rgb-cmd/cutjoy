@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { plan, voiced, tidy, captions, restarts, isUm, toNew, toOld, wording } from '../plan.js';
+import { plan, voiced, tidy, heard, captions, restarts, isUm, toNew, toOld, wording } from '../plan.js';
 
 // Words said back to back from a start time, .3 s each.
 const say = (at, text) => text.split(' ').map((t, i) => ({ text: t, start: at + i * .3, end: at + i * .3 + .28 }));
@@ -11,6 +11,7 @@ const inside = (keep, t) => keep.some(s => t >= s.start && t <= s.end);
 test('ums', () => { for (const t of ['um', 'Umm,', 'UMM.', 'uh', 'Uhh', 'er', 'erm', 'hmm', 'Uh-huh.']) assert(isUm(t), t); for (const t of ['hum', 'umbrella', 'her', 'a', 'I', 'era', 'ha', 'on']) assert(!isUm(t), t); });
 test('joins split words and skips sound labels', () => assert.deepEqual(tidy([{ text: ' Uh', start: 1, end: 1.1 }, { text: '-huh.', start: 1.1, end: 1.5 }, { text: ' [Music]', start: 2, end: 3 }]), [{ text: 'Uh-huh.', start: 1, end: 1.5 }]));
 
+test('drops words made up in a silence', () => { const ws = [...say(1, 'more tips'), { text: 'you', start: 3.2, end: 4.6 }, { text: 'soft', start: 1.62, end: 1.8 }]; assert.deepEqual(heard(ws, [[1, 1.58]]).map(w => w.text), ['more', 'tips', 'soft']); assert.deepEqual(tidy([{ text: ' .', start: 1, end: 2 }]), []); });
 test('cuts long pauses and keeps every word', () => {
   const a = say(1, 'this is the start'), b = say(5, 'and this is more'), p = plan([...a, ...b], loudOf(a, b), 8);
   assert.equal(kept(p), 'this is the start and this is more'); assert.equal(p.keep.length, 2); assert(p.stats.after < 3.2); assert.equal(p.stats.pauses, 3);
