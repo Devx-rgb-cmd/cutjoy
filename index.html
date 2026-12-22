@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- The browser itself stops this page from contacting any other site, so your video can't be sent anywhere. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Cutjoy: talk, drop it in, get a finished Short</title>
+<meta name="description" content="Drop in a video of yourself talking. Cutjoy cuts the pauses and ums, makes it vertical, adds captions and evens out the sound. Free, in your browser. Nothing is uploaded.">
+<meta property="og:title" content="Cutjoy">
+<meta property="og:description" content="Drop in a video of yourself talking and get a finished Short back. Free, in your browser.">
+<meta property="og:image" content="https://devx-rgb-cmd.github.io/cutjoy/docs/card.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ff5b35">
+<link rel="icon" href="icon.svg"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><a class="mark" href="./"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 9h8v14H4zM20 9h8v14h-8z"/><path class="j" d="M14.500 5h3v22h-3z"/></svg>Cutjoy</a><button id="again" hidden>New video</button><a id="gh" href="https://github.com/Devx-rgb-cmd/cutjoy">GitHub</a></header>
+
+<main id="start">
+  <h1>Just talk.<br>The editing is done for you.</h1>
+  <div class="tape" aria-hidden="true"></div>
+  <div class="row">
+    <button id="pick"><strong>Drop in a video of you talking</strong><span>or click to choose one. It stays on your computer.</span></button>
+    <ul><li>Cuts the pauses, the ums and the false starts</li><li>Makes it tall, for TikTok, Shorts and Reels</li><li>Adds captions and evens out the sound</li></ul>
+  </div>
+  <p id="oops" role="alert"></p>
+  <input id="file" type="file" accept="video/*,.mkv,.mov" hidden>
+</main>
+
+<main id="busy" hidden><h2 id="step" role="status">Opening your video</h2><div class="bar"><i></i></div><p id="hint"></p><button id="stop">Cancel</button></main>
+
+<main id="done" hidden>
+  <div class="screen"><video id="film" controls playsinline></video></div>
+  <div class="side">
+    <h2 id="sum" role="status"></h2><p id="took"></p>
+    <section class="post">
+      <label for="cap">Caption</label><textarea id="cap" rows="4"></textarea>
+      <div class="btns"><button id="share" class="main" hidden>Share to an app</button><button id="tt">Post on TikTok</button><button id="yt">Post on YouTube</button><button id="save">Save video</button></div>
+      <p id="next" role="status"></p>
+    </section>
+    <section>
+      <h3>Change something</h3>
+      <div class="set"><span>Cut pauses</span><div class="seg" data-k="pace"><button data-v="calm">A little</button><button data-v="quick">Normal</button><button data-v="rapid">A lot</button></div></div>
+      <div class="set"><span>Captions</span><div class="seg" data-k="look"><button data-v="pop">Pop</button><button data-v="block">Block</button><button data-v="plain">Plain</button><button data-v="none">Off</button></div></div>
+      <div class="set" id="framing"><span>Picture</span><div class="seg" data-k="frame"><button data-v="fill">Fill the screen</button><button data-v="fit">Show all of it</button></div></div>
+      <div class="set" id="side"><label for="focus">Move the picture</label><input id="focus" type="range" min="0" max="1" step="0.01"></div>
+      <div class="set"><label><input type="checkbox" id="ums"> Cut ums</label><label><input type="checkbox" id="redo"> Cut false starts</label><label><input type="checkbox" id="zoom"> Small zooms</label></div>
+      <p class="tip">Click a word to fix its spelling, cut it or bring it back.</p>
+      <div id="words"></div>
+    </section>
+    <div id="stale" hidden><span>You changed something.</span><button id="redoit" class="main">Update the video</button></div>
+  </div>
+</main>
+<div id="veil" hidden>Drop it here</div>
+<form id="fix" hidden><input id="fixt" aria-label="Word"><button type="submit">Save</button><button type="button" id="fixc"></button></form>
+<script type="module" src="app.js"></script>
+</body>
+</html>

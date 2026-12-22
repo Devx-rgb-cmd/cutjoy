@@ -1,0 +1,51 @@
+# Cutjoy
+
+**Just talk. The editing is done for you.** Drop in a video of yourself talking and get a finished Short back: pauses and ums cut, made vertical, captions added, sound evened out.
+
+### [Open Cutjoy](https://devx-rgb-cmd.github.io/cutjoy/)
+
+Free, no account, no watermark. Your video never leaves your computer.
+
+![A 29 second wide recording on the left. On the right, the 11 second vertical video Cutjoy made from it, with captions](docs/demo.png)
+
+## What it does
+
+You drop in one video. There is nothing to set up and no timeline to learn. Cutjoy then:
+
+- cuts the pauses, the ums, and the first go at a sentence you started twice
+- turns a wide video into a tall one, and looks for where you are in the picture
+- writes captions that light up word by word
+- brings your voice to a normal, steady loudness
+- adds a small zoom at some cuts, so they look meant
+- suggests a caption and hashtags from what you said
+
+If something is off, click a word to fix its spelling, cut it or bring it back. You can also change how much it cuts, the caption style and the framing, then update the video.
+
+## Posting
+
+**Share to an app** hands the video to TikTok, YouTube or another app you have installed, where your device supports it. **Post on TikTok** and **Post on YouTube** save the video, copy your caption and open the upload page.
+
+You press the last button yourself. YouTube and TikTok keep videos private when they come from an app they haven't reviewed, so a new tool can't post publicly for you. Tools that get around that by pretending to be you can put your account at risk.
+
+## Is it really private?
+
+The page is a set of plain files with no server behind it. A [rule at the top of the page](index.html) makes your browser block connections to any other site, and the tests check that it does. The speech reader runs on your computer too. Once you've used it, it works with the internet off.
+
+## What to know
+
+- **Watch the video before you post it.** It can mishear a word or cut something you wanted.
+- English only for now.
+- It's made for one person talking to a camera. It doesn't pick highlights out of a long video, or add music or clips.
+- The first video downloads about 90 MB for the speech reader. After that it's kept in your browser.
+- Speed depends on your computer. A 29 second test clip took 25 to 29 seconds on a laptop with no graphics help.
+- Works in Chrome and Edge. On Linux the sound is saved as Opus, which some apps don't accept. Videos can be up to 20 minutes.
+
+## Tests
+
+`npm test` needs Node 22 or newer, and Chrome or Edge. It gives the real page a recording with known words, ums and pauses, then watches and listens to the finished video. It checks that every real word is still there, that the ums are gone, and that picture and sound still line up.
+
+`npm start` runs Cutjoy on your own computer. There is no build step.
+
+## Credits
+
+Video reading and writing by [Mediabunny](https://github.com/Vanilagy/mediabunny). Speech reading by [Whisper](https://github.com/openai/whisper) through [Transformers.js](https://github.com/huggingface/transformers.js). See [THIRD-PARTY.md](THIRD-PARTY.md). Cutjoy is under the [MIT license](LICENSE).
