@@ -6,7 +6,9 @@
 
 Free, no account, no watermark. Your video never leaves your computer.
 
-![A 29 second wide recording on the left. On the right, the 11 second vertical video Cutjoy made from it, with captions](docs/demo.png)
+[![The words of a recording, with an "umm", an "uhh" and a repeated line being crossed out. Beside them, Cutjoy turns the 18 second recording into a 7 second vertical video with captions](docs/demo.gif)](https://devx-rgb-cmd.github.io/cutjoy/)
+
+*Cutjoy itself, with the waiting sped up. The coffee clip and its voice were made on a computer.*
 
 ## What it does
 
