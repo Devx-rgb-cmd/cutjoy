@@ -8,8 +8,9 @@ let set = { ...SETS }, src, pcm, loud, spoke, words, now, film, name, job = 0, h
 // Keeps a copy for use without internet.
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
-const show = id => { for (const m of ['start', 'busy', 'done']) $('#' + m).hidden = m !== id; $('#again').hidden = id !== 'done'; $('#fix').hidden = true; };
-const step = (text, p, hint) => { $('#step').textContent = text; $('.bar i').style.width = p * 100 + '%'; if (hint != null) $('#hint').textContent = hint; };
+const show = id => { if (id === 'start') $('#show').play().catch(() => {}); else $('#show').pause(); for (const m of ['start', 'busy', 'done']) $('#' + m).hidden = m !== id; $('#again').hidden = id !== 'done'; $('#fix').hidden = true; };
+const STEPS = ['Listening for pauses', 'Writing down what you said', 'Making your video'];
+const step = (text, p, hint) => { const at = STEPS.indexOf(text); [...$('#steps').children].forEach((li, i) => { li.className = i < at ? 'past' : i === at ? 'now' : ''; }); $('#step').textContent = text; $('.bar i').style.width = p * 100 + '%'; if (hint != null) $('#hint').textContent = hint; };
 const clock = s => { s = Math.round(s); return s < 60 ? `${s} seconds` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 function hear(audio, progress) {
@@ -23,7 +24,7 @@ function hear(audio, progress) {
 
 export async function load(file) {
   const me = ++job; halt?.abort(); $('#film').pause(); $('#oops').textContent = ''; name = (file.name || 'video').replace(/\.\w+$/, ''); set = { ...SETS }; own = false;
-  show('busy'); step('Opening your video', .02, ''); const t0 = performance.now();
+  show('busy'); step('Opening your video', .02, ''); peek(file); const t0 = performance.now();
   try {
     src = await openVideo(file); if (me !== job) return;
     if (src.length > 1200) throw new Trouble('This video is longer than 20 minutes. Trim it first, or record in shorter parts.');
@@ -36,6 +37,8 @@ export async function load(file) {
     await build(me, .4); took = performance.now() - t0; $('#took').textContent = `Made in ${clock(took / 1000)}, on this computer.`;
   } catch (e) { if (me === job) fail(e); }
 }
+// Shows the person's own video while they wait.
+function peek(file) { const v = $('#mine'); if (v.src) URL.revokeObjectURL(v.src); v.hidden = true; v.onloadeddata = () => { v.hidden = false; v.currentTime = Math.min(1, v.duration / 2); }; v.src = URL.createObjectURL(file); }
 function fail(e) { console.error(e); show('start'); $('#oops').textContent = e instanceof Trouble ? e.message : `That didn't work: ${e?.message || e}`; }
 
 async function build(me = ++job, from = 0) {
@@ -45,10 +48,12 @@ async function build(me = ++job, from = 0) {
   const t0 = performance.now(), blob = await make({ src, pcm, loud, keep: now.keep, groups: captions(now.marks, now.keep), ...set }, p => { if (me !== job) return; const left = (performance.now() - t0) / p * (1 - p) / 1000; step('Making your video', from + p * (1 - from), p > .08 && left > 3 ? `About ${clock(left)} left` : ''); }, halt.signal);
   if (!blob || me !== job) return;
   if (film) URL.revokeObjectURL(film.url); film = { blob, url: URL.createObjectURL(blob) };
-  $('#film').src = film.url; if (!own) $('#cap').value = wording(now.marks).caption; $('#next').textContent = ''; $('#took').textContent = '';
+  still(film.url); if (!own) $('#cap').value = wording(now.marks).caption; $('#next').textContent = ''; $('#took').textContent = '';
   $('#share').hidden = !navigator.canShare?.({ files: [asFile()] }); $('#stale').hidden = true; panel(); show('done'); scrollTo(0, 0);
 }
 
+// Rests on a moment with a caption showing, then plays from the start.
+function still(url) { const v = $('#film'); v.src = url; v.onloadedmetadata = () => { v.currentTime = Math.min(.8, v.duration / 2); }; v.onplay = () => { v.onplay = null; v.currentTime = 0; }; }
 function panel() {
   const s = now.stats, many = (n, a, b) => n ? `${n} ${n === 1 ? a : b}` : '', bits = [many(s.pauses, 'pause', 'pauses'), many(s.ums, 'um', 'ums'), many(s.again, 'word you said twice', 'words you said twice')].filter(Boolean);
   $('#sum').textContent = `${clock(s.before)} became ${clock(s.after)}.` + (bits.length ? ` Gone: ${bits.length > 1 ? bits.slice(0, -1).join(', ') + ' and ' + bits.at(-1) : bits[0]}.` : '');
@@ -83,6 +88,9 @@ const post = (site, url) => async () => { let copied = true; try { await navigat
 $('#tt').onclick = post('TikTok', 'https://www.tiktok.com/upload'); $('#yt').onclick = post('YouTube', 'https://www.youtube.com/upload');
 
 $('#pick').onclick = $('#again').onclick = () => $('#file').click(); $('#file').onchange = e => { if (e.target.files[0]) load(e.target.files[0]); e.target.value = ''; };
+$('#try').onclick = async () => { try { const r = await fetch('docs/example.mp4'); if (!r.ok) throw new Error('the example is missing'); await load(new File([await r.blob()], 'example.mp4', { type: 'video/mp4' })); } catch { $('#oops').textContent = 'The example could not be loaded. Check your connection, or choose a video of your own.'; } };
+if (!matchMedia('(prefers-reduced-motion:reduce)').matches) $('#show').play().catch(() => {});
+addEventListener('resize', () => { $('#fix').hidden = true; });
 let depth = 0; addEventListener('dragenter', e => { if (e.dataTransfer?.types.includes('Files')) { depth++; $('#veil').hidden = false; } }); addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; $('#veil').hidden = true; } });
 addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); depth = 0; $('#veil').hidden = true; if (e.dataTransfer.files[0]) load(e.dataTransfer.files[0]); });
 

@@ -10,7 +10,7 @@ Free, no account, no watermark. Your video never leaves your computer.
 
 ## What it does
 
-You drop in one video. There is nothing to set up and no timeline to learn. Cutjoy then:
+You drop in one video, or press **Try it with an example** to see it work first. There is nothing to set up and no timeline to learn. Cutjoy then:
 
 - cuts the pauses, the ums, and the first go at a sentence you started twice
 - turns a wide video into a tall one, and looks for where you are in the picture

@@ -15,21 +15,26 @@
 <link rel="icon" href="icon.svg"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><a class="mark" href="./"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 9h8v14H4zM20 9h8v14h-8z"/><path class="j" d="M14.500 5h3v22h-3z"/></svg>Cutjoy</a><button id="again" hidden>New video</button><a id="gh" href="https://github.com/Devx-rgb-cmd/cutjoy">GitHub</a></header>
+<header><a class="mark" href="./"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 9h8v14H4zM20 9h8v14h-8z"/><path class="j" d="M14.500 5h3v22h-3z"/></svg>Cutjoy</a><button id="again" hidden>New video</button><a id="gh" href="https://github.com/Devx-rgb-cmd/cutjoy">Star on GitHub</a></header>
 
 <main id="start">
-  <h1>Just talk.<br>The editing is done for you.</h1>
-  <div class="tape" aria-hidden="true"></div>
-  <div class="row">
-    <button id="pick"><strong>Drop in a video of you talking</strong><span>or click to choose one. It stays on your computer.</span></button>
-    <ul><li>Cuts the pauses, the ums and the false starts</li><li>Makes it tall, for TikTok, Shorts and Reels</li><li>Adds captions and evens out the sound</li></ul>
-  </div>
-  <p id="oops" role="alert"></p>
+  <section class="pitch">
+    <h1>Just talk. The editing is done for you.</h1>
+    <p class="lead">Drop in a video of yourself talking. Cutjoy cuts the pauses and ums, makes it vertical, adds captions and evens out the sound.</p>
+    <div class="tape" aria-hidden="true"></div>
+    <button id="pick"><strong>Choose a video of you talking</strong><span>or drop it anywhere here. It stays on your computer.</span></button>
+    <button id="try">Try it with an example</button>
+    <p id="oops" role="alert"></p>
+  </section>
+  <figure class="phone"><video id="show" src="docs/example-short.mp4" poster="docs/example-short.jpg" muted loop playsinline aria-label="An example of a finished video, with captions"></video><figcaption>Made by Cutjoy from a 29 second clip</figcaption></figure>
   <input id="file" type="file" accept="video/*,.mkv,.mov" hidden>
 </main>
 
-<main id="busy" hidden><h2 id="step" role="status">Opening your video</h2><div class="bar"><i></i></div><p id="hint"></p><button id="stop">Cancel</button></main>
-
+<main id="busy" hidden>
+  <video id="mine" muted playsinline aria-hidden="true"></video>
+  <div><h2 id="step" role="status">Opening your video</h2><div class="bar"><i></i></div><p id="hint"></p>
+  <ol id="steps"><li>Listen for pauses</li><li>Write down the words</li><li>Make the video</li></ol><button id="stop">Cancel</button></div>
+</main>
 <main id="done" hidden>
   <div class="screen"><video id="film" controls playsinline></video></div>
   <div class="side">
@@ -39,7 +44,7 @@
       <div class="btns"><button id="share" class="main" hidden>Share to an app</button><button id="tt">Post on TikTok</button><button id="yt">Post on YouTube</button><button id="save">Save video</button></div>
       <p id="next" role="status"></p>
     </section>
-    <section>
+    <section class="tune">
       <h3>Change something</h3>
       <div class="set"><span>Cut pauses</span><div class="seg" data-k="pace"><button data-v="calm">A little</button><button data-v="quick">Normal</button><button data-v="rapid">A lot</button></div></div>
       <div class="set"><span>Captions</span><div class="seg" data-k="look"><button data-v="pop">Pop</button><button data-v="block">Block</button><button data-v="plain">Plain</button><button data-v="none">Off</button></div></div>
@@ -47,6 +52,9 @@
       <div class="set" id="framing"><span>Picture</span><div class="seg" data-k="frame"><button data-v="fill">Fill the screen</button><button data-v="fit">Show all of it</button></div></div>
       <div class="set" id="side"><label for="focus">Move the picture</label><input id="focus" type="range" min="0" max="1" step="0.01"></div>
       <div class="set"><label><input type="checkbox" id="ums"> Cut ums</label><label><input type="checkbox" id="redo"> Cut false starts</label><label><input type="checkbox" id="zoom"> Small zooms</label></div>
+    </section>
+    <section>
+      <h3>Your words</h3>
       <p class="tip">Click a word to fix its spelling, cut it or bring it back.</p>
       <div id="words"></div>
     </section>
