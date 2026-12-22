@@ -2,7 +2,7 @@ import { plan, voiced, tidy, heard, captions, wording } from './plan.js';
 import { openVideo, readSound, resample, findFocus, make, Trouble, RATE } from './film.js';
 
 const $ = s => document.querySelector(s), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
-const SETS = { pace: 'quick', look: 'pop', frame: 'fill', ums: true, redo: true, zoom: true };
+const SETS = { pace: 'quick', look: 'pop', frame: 'fill', music: 'off', ums: true, redo: true, zoom: true };
 let set = { ...SETS }, src, pcm, loud, spoke, words, now, film, name, job = 0, halt, ear, took = 0, own = false;
 
 // Keeps a copy for use without internet.

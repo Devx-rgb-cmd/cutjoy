@@ -18,6 +18,7 @@ You drop in one video. There is nothing to set up and no timeline to learn. Cutj
 - brings your voice to a normal, steady loudness
 - adds a small zoom at some cuts, so they look meant
 - suggests a caption and hashtags from what you said
+- can put a soft or upbeat tune under your voice, written for Cutjoy, so there is no copyright to worry about
 
 If something is off, click a word to fix its spelling, cut it or bring it back. You can also change how much it cuts, the caption style and the framing, then update the video.
 
@@ -35,7 +36,7 @@ The page is a set of plain files with no server behind it. A [rule at the top of
 
 - **Watch the video before you post it.** It can mishear a word or cut something you wanted.
 - English only for now.
-- It's made for one person talking to a camera. It doesn't pick highlights out of a long video, or add music or clips.
+- It's made for one person talking to a camera. It doesn't pick highlights out of a long video, or add other clips.
 - The first video downloads about 90 MB for the speech reader. After that it's kept in your browser.
 - Speed depends on your computer. A 29 second test clip took 25 to 29 seconds on a laptop with no graphics help.
 - Works in Chrome and Edge. On Linux the sound is saved as Opus, which some apps don't accept. Videos can be up to 20 minutes.

@@ -1,6 +1,7 @@
 // Reads the original video and makes the finished one.
 import { Input, BlobSource, ALL_FORMATS, CanvasSink, AudioBufferSink, Output, Mp4OutputFormat, BufferTarget, CanvasSource, AudioBufferSource, canEncodeAudio, canEncodeVideo } from './vendor/mediabunny.js';
 import { toOld } from './plan.js';
+import { under } from './tune.js';
 
 export const W = 1080, H = 1920, FPS = 30, RATE = 48000;
 export class Trouble extends Error {}
@@ -60,7 +61,9 @@ function caption(g, group, t, look) {
   const line = L.size * 1.14, y0 = 1385 - (rows.length - 1) * line / 2;
   rows.forEach((row, r) => {
     const wide = row.reduce((s, w) => s + w.wide, 0) + space * (row.length - 1), k = Math.min(1, 940 / wide), y = y0 + r * line;
-    g.save(); g.translate(W / 2 - wide * k / 2, y); g.scale(k, k);
+    // Each new caption springs up to size.
+    const p = Math.max(0, Math.min(1, (t - group.start + .03) / .13)), grow = look === 'plain' ? 1 : 1 - .22 * (1 - p) ** 2 + .05 * Math.sin(Math.PI * p);
+    g.save(); g.translate(W / 2, y); g.scale(k * grow, k * grow); g.translate(-wide / 2, 0);
     if (L.box) { g.fillStyle = L.box; g.beginPath(); g.roundRect(-26, -L.size * .86, wide + 52, L.size * 1.18, 18); g.fill(); }
     let at = 0;
     for (const w of row) { const now = t >= w.start - .02 && t < Math.max(w.end, w.start + .12); if (L.edge) { g.strokeStyle = L.edge; g.lineWidth = L.size * .17; g.strokeText(w.text, at, 0); } g.fillStyle = now ? L.hot : L.fill; g.fillText(w.text, at, 0); at += w.wide + space; }
@@ -72,7 +75,7 @@ function caption(g, group, t, look) {
 // Every other cut moves in a little, which hides the jump. Not more often than every 2.5 seconds.
 function zooms(keep) { let n = 0, last = -9, z = 1; return keep.map(s => { if (n - last > 2.5 && n > 0) { z = z === 1 ? 1.1 : 1; last = n; } n += s.end - s.start; return z; }); }
 
-export async function make({ src, pcm, loud, keep, groups, frame = 'fill', focus = .5, look = 'pop', zoom = true }, progress, stop) {
+export async function make({ src, pcm, loud, keep, groups, frame = 'fill', focus = .5, look = 'pop', zoom = true, music = 'off' }, progress, stop) {
   const { video, w, h } = src, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { alpha: false }); g.imageSmoothingQuality = 'high';
   await Promise.all([600, 800].map(x => document.fonts.load(`${x} 80px Gabarito`)));
   const length = keep.reduce((n, s) => n + s.end - s.start, 0), frames = Math.max(1, Math.floor(length * FPS)), zs = zooms(keep), ends = []; keep.reduce((n, s) => (ends.push(n += s.end - s.start), n), 0);
@@ -80,7 +83,7 @@ export async function make({ src, pcm, loud, keep, groups, frame = 'fill', focus
   const codec = await canEncodeAudio('aac', { numberOfChannels: 1, sampleRate: RATE, bitrate: 128e3 }) ? 'aac' : 'opus';
   const target = new BufferTarget, out = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target }), vs = new CanvasSource(c, { codec: 'avc', bitrate: 9e6, keyFrameInterval: 2 }), as = new AudioBufferSource({ codec, bitrate: 128e3 });
   out.addVideoTrack(vs, { frameRate: FPS }); out.addAudioTrack(as); await out.start();
-  const sound = mix(pcm, loud, keep); let sent = 0;
+  const sound = await under(mix(pcm, loud, keep), music, RATE); let sent = 0;
   // Reading at the size it will be shown saves a lot of time on 4K videos.
   const big = Math.min(1, Math.max(W / w, H / h) * 1.1), sw = Math.round(w * big), sh = Math.round(h * big), sink = new CanvasSink(video, { width: sw, height: sh, fit: 'fill', poolSize: 2 });
   const tiny = document.createElement('canvas'); tiny.width = 27; tiny.height = 48; const tg = tiny.getContext('2d');

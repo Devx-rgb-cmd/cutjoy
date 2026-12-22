@@ -1,6 +1,6 @@
 // Keeps a copy of the page so it works with no internet. New versions are picked up whenever there is a connection.
 const KEEP = 'cutjoy';
-const PAGE = ['./', 'style.css', 'app.js', 'plan.js', 'film.js', 'listen.js', 'icon.svg', 'vendor/gabarito.woff2', 'vendor/mediabunny.js'];
+const PAGE = ['./', 'style.css', 'app.js', 'plan.js', 'film.js', 'tune.js', 'listen.js', 'icon.svg', 'vendor/gabarito.woff2', 'vendor/mediabunny.js'];
 addEventListener('install', e => { skipWaiting(); e.waitUntil(caches.open(KEEP).then(c => c.addAll(PAGE))); });
 addEventListener('activate', e => e.waitUntil(clients.claim()));
 addEventListener('fetch', e => {
