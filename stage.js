@@ -38,7 +38,15 @@ async function sound(track, len, progress) {
 const buffer = data => { const b = new AudioBuffer({ length: Math.max(1, data[0].length), numberOfChannels: data.length, sampleRate: RATE }); data.forEach((d, i) => b.copyToChannel(d, i)); return b; };
 export const mono = b => { const a = b.getChannelData(0); if (b.numberOfChannels < 2) return a; const c = b.getChannelData(1), o = new Float32Array(a.length); for (let i = 0; i < o.length; i++) o[i] = (a[i] + c[i]) / 2; return o; };
 // quiet finds the calmest hundredth of a second near a time, which is where one word ends and the next begins.
-export function quiet(id, t, from, to) { const d = live.get(id)?.audio?.getChannelData(0); if (!d) return t; const n = RATE / 100; let best = t, low = Infinity; for (let k = Math.round(from * 100); k <= to * 100; k++) { const a = Math.round((t + k / 100) * RATE) - n / 2; if (a < 0 || a + n > d.length) continue; let s = 0; for (let i = a; i < a + n; i += 2) s += d[i] * d[i]; s = Math.sqrt(s / n) * (1 + Math.abs(k) / 24) + 1e-5; if (s < low) { low = s; best = t + k / 100; } } return best; }
+// An s or an f is quiet too, so it can end up on the wrong side. side -1 means a hiss here belongs to the word after the cut, 1 to the word before it.
+export function quiet(id, t, from, to, side = 0) { const d = live.get(id)?.audio?.getChannelData(0); if (!d) return t; const n = RATE / 100;
+  if (side) { // Look for the hiss itself, 30 ms or longer, and cut on its far side.
+    const hiss = k => { const a = k * n; if (a < 1 || a + n > d.length) return false; let e = 0, h = 0; for (let i = a; i < a + n; i++) { e += d[i] * d[i]; h += (d[i] - d[i - 1]) ** 2; } return e / n > 2.5e-5 && h > .09 * e; }, runs = [], k = Math.round(t * 100);
+    for (let j = k - (side < 0 ? 30 : 12); j <= k + (side < 0 ? 8 : 30); j++) if (hiss(j)) { const r = runs.at(-1); if (r && j - r[1] < 3) r[1] = j; else runs.push([j, j]); }
+    const near = runs.filter(r => r[1] - r[0] > 1).sort((x, y) => Math.abs(x[0] + x[1] - 2 * k) - Math.abs(y[0] + y[1] - 2 * k))[0]; if (near) return (side < 0 ? near[0] - .5 : near[1] + 1.5) / 100;
+  }
+  let best = t, low = Infinity; for (let k = Math.round(from * 100); k <= to * 100; k++) { const a = Math.round((t + k / 100) * RATE) - n / 2; if (a < 0 || a + n > d.length) continue; let s = 0; for (let i = a; i < a + n; i += 2) s += d[i] * d[i]; s = Math.sqrt(s / n) * (1 + Math.abs(k) / 24) + 1e-5; if (s < low) { low = s; best = t + k / 100; } }
+  return best; }
 const PER = 50; // peaks a second
 function peaks(b) { const d = b.getChannelData(0), n = RATE / PER, o = new Float32Array(Math.ceil(d.length / n)); for (let i = 0; i < o.length; i++) { let m = 0; for (let j = i * n, e = Math.min(d.length, j + n); j < e; j += 4) m = Math.max(m, Math.abs(d[j])); o[i] = m; } return o; }
 // How much louder a voice has to be to sound normal.

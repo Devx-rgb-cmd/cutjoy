@@ -22,3 +22,8 @@ test('cleaning a trimmed clip never brings back what was trimmed', () => { const
 test('items at the same time get their own lane', () => { const r = [E.words({ at: 0 }), E.words({ at: 1 }), E.words({ at: 3 })], l = E.lanes(r); assert.equal(l.count, 2); assert.equal(l.at.get(r[2].id), 0); });
 test('snapping only pulls when close', () => { assert.equal(E.snap(4.95, [0, 5], .1), 5); assert.equal(E.snap(4.8, [0, 5], .1), 4.8); });
 test('the one-drop result opens as a project', () => { const p = E.fromAuto({ name: 'x', meta: { w: 1920, h: 1080, length: 20 }, words: f.words, loud: f.loud, keep: [{ start: 0, end: 3 }, { start: 6, end: 9 }], set: { focus: .7, zoom: true, look: 'block', frame: 'fill' } }); near(E.length(p), 6); assert.equal(p.main[1].scale, 1.1); assert.ok(p.main[0].x < 0, 'the picture moves left to show someone on the right'); assert.equal(p.cap.look, 'block'); });
+
+test('a hiss goes with the word that is spelled with it', async () => {
+  const { side } = await import('../edit.js'), w = text => ({ text });
+  assert.equal(side(w('more'), w('simple')), -1); assert.equal(side(w('tips,'), w('and')), 1); assert.equal(side(w('this'), w('sounds')), 0); assert.equal(side(w('simple'), w('tips')), 0); assert.equal(side(undefined, w('First')), -1);
+});

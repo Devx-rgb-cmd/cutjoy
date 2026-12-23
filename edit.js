@@ -80,11 +80,14 @@ export const captions = p => group(spoken(p), length(p));
 
 // cutWords takes picked words out of the video. picked is part of the list from spoken.
 // Word times are a little loose, so quiet(file, time, from, to) may move each cut to the quietest moment close by.
+const HISS_AT_START = /^(s|z|f|j|ch|th|c[eiy])/i, HISS_AT_END = /(s|z|x|f|ch|sh|th|[cszfg]e)$/i, bare = w => (w?.text || '').replace(/[^\p{L}]/gu, '');
+// side says which word a hiss between these two belongs to: -1 the later one, 1 the earlier one, 0 when both or neither has one.
+export const side = (a, b) => HISS_AT_END.test(bare(a)) - HISS_AT_START.test(bare(b));
 export function cutWords(p, picked, quiet = (f, t) => t) {
   const by = new Map; for (const w of picked) { if (!by.has(w.clip)) by.set(w.clip, []); by.get(w.clip).push(w.i); }
   for (const [id, list] of by) {
     const c = find(p, id).c, ws = file(p, c).words, runs = []; for (const i of [...list].sort((a, b) => a - b)) { const r = runs.at(-1); if (r && i === r[1] + 1) r[1] = i; else runs.push([i, i]); }
-    const keep = []; let at = c.in; for (const [a, b] of runs) { const from = Math.max(ws[a - 1]?.end ?? 0, ws[a].start - .06), to = Math.min(ws[b + 1] ? Math.max(ws[b + 1].start - .05, ws[b].start + .05) : Infinity, ws[b].end + .3); const x = quiet(c.file, from, -.12, .03), y = to === Infinity ? to : quiet(c.file, to, -.1, .05); keep.push({ start: at, end: x }); at = Math.max(at, x, y); }
+    const keep = []; let at = c.in; for (const [a, b] of runs) { const from = Math.max(ws[a - 1]?.end ?? 0, ws[a].start - .06), to = Math.min(ws[b + 1] ? Math.max(ws[b + 1].start - .05, ws[b].start + .05) : Infinity, ws[b].end + .3); const x = quiet(c.file, from, -.12, .03, side(ws[a - 1], ws[a])), y = to === Infinity ? to : quiet(c.file, to, -.1, .05, side(ws[b], ws[b + 1])); keep.push({ start: at, end: x }); at = Math.max(at, x, y); }
     keep.push({ start: at, end: c.out }); carve(p, id, keep);
   }
 }
