@@ -52,18 +52,21 @@ export const LOOKS = {
   pop: { font: 800, size: 104, fill: '#fff', hot: '#ffe14a', edge: '#160a06' },
   block: { font: 800, size: 88, fill: '#160a06', hot: '#e8330d', box: '#fff' },
   plain: { font: 600, size: 74, fill: '#fff', hot: '#fff', edge: '#160a06cc' },
+  sun: { font: 800, size: 88, fill: '#160a06', hot: '#fff', box: '#ffd62e' },
+  big: { font: 900, size: 150, fill: '#fff', hot: '#ff5b35', edge: '#160a06' },
 };
-function caption(g, group, t, look) {
-  const L = LOOKS[look]; if (!L) return;
+// o says how big the picture is and where the words go. The one-drop editor always uses the usual place.
+export function caption(g, group, t, look, o = { W, H, y: 1385, size: 1 }) {
+  const L = { ...LOOKS[look] }; if (!LOOKS[look]) return; L.size *= o.size; if (o.hot) L.hot = o.hot; const room = o.W * .815;
   g.save(); g.textBaseline = 'alphabetic'; g.lineJoin = 'round'; g.font = `${L.font} ${L.size}px Gabarito,system-ui,sans-serif`; g.letterSpacing = '-1px';
   const space = g.measureText(' ').width, ws = group.words.map(w => ({ ...w, wide: g.measureText(w.text).width })), rows = [[]]; let x = 0;
-  for (const w of ws) { if (x && x + w.wide > 880) { rows.push([]); x = 0; } rows.at(-1).push(w); x += w.wide + space; }
-  const line = L.size * 1.14, y0 = 1385 - (rows.length - 1) * line / 2;
+  for (const w of ws) { if (x && x + w.wide > room) { rows.push([]); x = 0; } rows.at(-1).push(w); x += w.wide + space; }
+  const line = L.size * 1.14, y0 = o.y - (rows.length - 1) * line / 2;
   rows.forEach((row, r) => {
-    const wide = row.reduce((s, w) => s + w.wide, 0) + space * (row.length - 1), k = Math.min(1, 940 / wide), y = y0 + r * line;
+    const wide = row.reduce((s, w) => s + w.wide, 0) + space * (row.length - 1), k = Math.min(1, o.W * .87 / wide), y = y0 + r * line;
     // Each new caption springs up to size.
     const p = Math.max(0, Math.min(1, (t - group.start + .03) / .13)), grow = look === 'plain' ? 1 : 1 - .22 * (1 - p) ** 2 + .05 * Math.sin(Math.PI * p);
-    g.save(); g.translate(W / 2, y); g.scale(k * grow, k * grow); g.translate(-wide / 2, 0);
+    g.save(); g.translate(o.W / 2, y); g.scale(k * grow, k * grow); g.translate(-wide / 2, 0);
     if (L.box) { g.fillStyle = L.box; g.beginPath(); g.roundRect(-26, -L.size * .86, wide + 52, L.size * 1.18, 18); g.fill(); }
     let at = 0;
     for (const w of row) { const now = t >= w.start - .02 && t < Math.max(w.end, w.start + .12); if (L.edge) { g.strokeStyle = L.edge; g.lineWidth = L.size * .17; g.strokeText(w.text, at, 0); } g.fillStyle = now ? L.hot : L.fill; g.fillText(w.text, at, 0); at += w.wide + space; }

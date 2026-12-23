@@ -24,5 +24,6 @@ export async function open() {
     await run('document.fonts.ready.then(()=>1)');
     return { cmd, run, asked, errors, shot: async () => (await cmd('Page.captureScreenshot', { format: 'png' })).data, close: () => cmd('Page.close') };
   }
-  return { tab, async close() { child.kill(); await sleep(400); try { rmSync(home, { recursive: true, force: true, maxRetries: 5 }); } catch {} } };
+  const tabs = [], keep = async (...a) => { const t = await tab(...a); tabs.push(t); return t; };
+  return { tab: keep, tabs, async close() { child.kill(); await sleep(400); try { rmSync(home, { recursive: true, force: true, maxRetries: 5 }); } catch {} } };
 }

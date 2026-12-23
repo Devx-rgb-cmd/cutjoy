@@ -1,9 +1,11 @@
 import { plan, voiced, tidy, heard, captions, wording } from './plan.js';
+import { fromAuto } from './edit.js';
+import { saveFile, saveProject } from './store.js';
 import { openVideo, readSound, resample, findFocus, make, Trouble, RATE } from './film.js';
 
 const $ = s => document.querySelector(s), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 const SETS = { pace: 'quick', look: 'pop', frame: 'fill', music: 'off', ums: true, redo: true, zoom: true };
-let set = { ...SETS }, src, pcm, loud, spoke, words, now, film, name, job = 0, halt, ear, took = 0, own = false;
+let set = { ...SETS }, src, pcm, loud, spoke, words, now, film, name, job = 0, halt, ear, took = 0, own = false, from;
 
 // Keeps a copy for use without internet.
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -23,7 +25,7 @@ function hear(audio, progress) {
 }
 
 export async function load(file) {
-  const me = ++job; halt?.abort(); $('#film').pause(); $('#oops').textContent = ''; name = (file.name || 'video').replace(/\.\w+$/, ''); set = { ...SETS }; own = false;
+  const me = ++job; from = file; halt?.abort(); $('#film').pause(); $('#oops').textContent = ''; name = (file.name || 'video').replace(/\.\w+$/, ''); set = { ...SETS }; own = false;
   show('busy'); step('Opening your video', .02, ''); peek(file); const t0 = performance.now();
   try {
     src = await openVideo(file); if (me !== job) return;
@@ -81,6 +83,8 @@ $('#stop').onclick = () => { job++; halt?.abort(); if (ear) { ear.terminate(); e
 
 const asFile = () => new File([film.blob], name + '-short.mp4', { type: 'video/mp4' });
 function save() { const a = el('a'); a.href = film.url; a.download = name + '-short.mp4'; a.click(); }
+// Hands everything over to the full editor: the video, the words and the cuts.
+$('#deep').onclick = async () => { $('#next').textContent = 'Opening the full editor'; const p = fromAuto({ name, meta: { name: from.name || 'video', w: src.w, h: src.h, length: src.length, sound: true }, words, loud, keep: now.keep, set }); try { await saveFile(p.files[0].id, from); await saveProject(p); location.href = 'editor.html#' + p.id; } catch { $('#next').textContent = 'This browser is out of room, so the editor could not open this video. Save the video first, then add it in the editor.'; } };
 $('#cap').oninput = () => own = true; $('#save').onclick = save;
 $('#share').onclick = () => navigator.share({ files: [asFile()], text: $('#cap').value }).catch(e => { if (e.name !== 'AbortError') $('#next').textContent = "Sharing didn't work here. Use Save video instead."; });
 // Opens the site's own upload page. Posting is always the person's own click.

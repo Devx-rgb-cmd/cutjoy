@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- The browser itself stops this page from contacting any other site, so your video can't be sent anywhere. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Cutjoy editor: a free video editor in your browser</title>
+<meta name="description" content="A free video editor with a timeline, captions, text, music, transitions and filters. Delete a word and it leaves the video. No account, no watermark, nothing is uploaded.">
+<meta property="og:title" content="Cutjoy editor">
+<meta property="og:description" content="A free video editor in your browser. Delete a word and it leaves the video.">
+<meta property="og:image" content="https://devx-rgb-cmd.github.io/cutjoy/docs/card.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1d0d08">
+<link rel="icon" href="icon.svg"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="editor.css">
+</head>
+<body>
+<header>
+  <a class="mark" href="./" aria-label="Cutjoy home"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 9h8v14H4zM20 9h8v14h-8z"/><path class="j" d="M14.500 5h3v22h-3z"/></svg><span>Cutjoy</span></a>
+  <input id="name" aria-label="Project name" spellcheck="false">
+  <button id="undo" title="Undo (Ctrl+Z)">Undo</button><button id="redo" title="Redo (Ctrl+Y)">Redo</button>
+  <span id="kept" role="status"></span>
+  <button id="all">Projects</button>
+  <select id="shape" aria-label="Shape of the video"><option value="tall">Tall 9:16</option><option value="wide">Wide 16:9</option><option value="square">Square 1:1</option><option value="portrait">Portrait 4:5</option></select>
+  <button id="export" class="main">Export</button>
+</header>
+<nav id="tabs" role="tablist"></nav>
+<section id="panel"></section>
+<section id="view">
+  <div id="wrap"><canvas id="screen"></canvas><div id="box" hidden><i></i></div><p id="empty">Add a video, picture or sound to start.<br><button id="first" class="main">Add files</button></p></div>
+  <div id="play"><button id="back" title="Back one picture (Left)">&#8249;</button><button id="go" class="main" title="Play or pause (Space)">Play</button><button id="fore" title="Forward one picture (Right)">&#8250;</button><span id="time">0:00.0 / 0:00.0</span></div>
+</section>
+<section id="time-line">
+  <div class="tools"><button id="split" title="Split (S)">Split</button><button id="dup" title="Copy (Ctrl+D)">Copy</button><button id="del" title="Delete (Del)">Delete</button><button id="tidy" title="Cut the pauses, ums and false starts">Cut pauses and ums</button><span class="gap"></span><button id="fit" title="Show the whole video">Fit</button><label>Zoom<input id="zoom" type="range" min="0" max="1" step="0.01"></label></div>
+  <div id="scroll"><div id="tl"><div id="rule"></div><div class="row" data-r="text"></div><div class="row" data-r="over"></div><div class="row" data-r="main"></div><div class="row" data-r="sound"></div><div id="mark" hidden></div><div id="head"></div></div></div>
+</section>
+<input id="file" type="file" multiple accept="video/*,image/*,audio/*,.mkv,.mov" hidden>
+<div id="veil" hidden>Drop it here</div>
+<div id="busy" hidden role="status"><span></span><i></i></div>
+<dialog id="start"><h1>What are you making?</h1><div class="shapes"></div><h2 id="had">Your projects</h2><ul id="list"></ul></dialog>
+<dialog id="out"><h1>Export</h1><div class="set"><span>Size</span><div class="seg" data-k="short"><button data-v="720">720p</button><button data-v="1080">1080p</button><button data-v="1440">1440p</button><button data-v="2160">4K</button></div></div><div class="set"><span>Pictures a second</span><div class="seg" data-k="fps"><button data-v="24">24</button><button data-v="30">30</button><button data-v="60">60</button></div></div><p id="say"></p><div class="bar" hidden><i></i></div><video id="film" controls playsinline hidden></video><div class="btns"><button id="make" class="main">Make the video</button><button id="keep" class="main" hidden>Save video</button><button id="share" hidden>Share to an app</button><button id="pic">Save this picture</button><button id="shut">Close</button></div></dialog>
+<script type="module" src="editor.js"></script>
+</body>
+</html>

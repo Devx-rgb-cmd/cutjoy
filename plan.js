@@ -120,6 +120,10 @@ export function captions(marks, keep) {
     const s = spans.map(s => [Math.min(s.end, w.end) - Math.max(s.start, w.start), s]).sort((a, b) => b[0] - a[0])[0]; if (!s || s[0] <= 0) continue;
     const a = Math.max(w.start, s[1].start), b = Math.min(w.end, s[1].end); ws.push({ text: w.text, start: s[1].at + a - s[1].start, end: s[1].at + b - s[1].start });
   }
+  return group(ws, n);
+}
+// group puts words that are said together on the screen together. n is where the video ends.
+export function group(ws, n) {
   const out = [];
   for (const w of ws) {
     const g = out.at(-1), len = g ? g.words.reduce((k, x) => k + x.text.length + 1, 0) : 0;

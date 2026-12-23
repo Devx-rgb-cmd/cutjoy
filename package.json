@@ -1,11 +1,11 @@
 {
   "name": "cutjoy",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "license": "MIT",
   "scripts": {
     "start": "node test/serve.js",
-    "test": "node --test test/plan.test.js && node test/e2e.js"
+    "test": "node --test test/plan.test.js test/edit.test.js && node test/e2e.js && node test/editor.js"
   }
 }
