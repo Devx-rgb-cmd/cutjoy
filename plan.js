@@ -50,12 +50,14 @@ export function unread(loud, end) {
 }
 
 // restarts finds a phrase that was started, dropped and said again. The first go is the one to cut.
+// Stopping dead sounds like the end of a sentence, so a first go may end in a full stop if it began a sentence, has four words or more and is said again straight away.
 export function restarts(words) {
-  const t = words.map(w => bare(w.text)), cut = new Set;
+  const t = words.map(w => bare(w.text)), stop = w => /[.!?]$/.test(w.text), cut = new Set;
   for (let i = 0; i < t.length; i++) for (let n = 8; n >= 3; n--) for (let k = n; k <= n + 2; k++) {
     if (i + k + n > t.length || cut.has(i)) continue;
     let same = true; for (let j = 0; j < n && same; j++) same = t[i + j] && t[i + j] === t[i + k + j];
-    if (same && !words.slice(i, i + k).some(w => /[.!?]$/.test(w.text))) for (let j = i; j < i + k; j++) cut.add(j);
+    const whole = k === n && n >= 4 && (i === 0 || stop(words[i - 1]));
+    if (same && !words.slice(i, i + k - (whole ? 1 : 0)).some(stop)) for (let j = i; j < i + k; j++) cut.add(j);
   }
   return cut;
 }

@@ -37,6 +37,11 @@ test('cuts an um whose sound begins just inside the word before it', () => { con
 test('cuts a short noise with no words', () => { const a = say(1, 'one two'), b = say(5, 'three four'), p = plan([...a, ...b], [[1, 1.58], [3, 3.5], [5, 5.58]], 7); assert(!inside(p.keep, 3.2)); assert.equal(p.stats.ums, 1); });
 test('keeps a long sound with no words, such as music or a demo', () => { const a = say(1, 'listen now'), p = plan(a, [[1, 1.58], [3, 8]], 9); assert(inside(p.keep, 5)); });
 test('cuts the first go at a phrase', () => { const ws = say(0, 'then you take the then you take the brush'); assert.deepEqual([...restarts(ws)], [0, 1, 2, 3]); assert.equal(kept(plan(ws, loudOf(ws), 3)), 'then you take the brush'); });
+test('cuts whole tries that the reader ended with a full stop', () => {
+  const ws = say(0, 'The secret to crispy eggs. The secret to crispy eggs. The secret to crispy eggs is a really hot pan.'); assert.equal(kept(plan(ws, loudOf(ws), 6)), 'The secret to crispy eggs is a really hot pan.');
+  assert.equal(restarts(say(0, 'Hello. Never spray water on it. Never spray water on it.')).size, 5);
+});
+test('leaves a phrase picked up again by the next sentence', () => { for (const t of ['I love a good cup of coffee. A good cup of coffee is hot.', 'You can. You can. You can.', 'I love you. I love you so much.', 'Is it hot? It is. Is it hot? It is.']) assert.equal(restarts(say(0, t)).size, 0, t); });
 test('leaves repeats that are meant', () => { for (const t of ['very very good', 'I came. I saw it. I came. I saw it.', 'day by day by day', 'that that is']) assert.equal(restarts(say(0, t)).size, 0, t); });
 test('a choice made by hand wins', () => { const ws = say(1, 'keep um this bit'); ws[1].cut = false; ws[3].cut = true; assert.equal(kept(plan(ws, loudOf(ws), 3)), 'keep um this'); });
 test('kept parts are in order and never overlap', () => { const ws = [...say(.2, 'a um b uh c er d'), ...say(4, 'um um e f'), ...say(9, 'g um')]; const { keep } = plan(ws, [[.2, 2.3], [4, 5.2], [9, 9.6]], 10); keep.forEach((s, i) => { assert(s.end > s.start && s.start >= 0 && s.end <= 10); if (i) assert(s.start >= keep[i - 1].end - 1e-9); }); });
