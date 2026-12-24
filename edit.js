@@ -10,6 +10,12 @@ export const clip = (f, o = {}) => ({ id: uid(), file: f.id, in: 0, out: f.kind 
 export const words = (o = {}) => ({ id: uid(), in: 0, out: 3, speed: 1, at: 0, text: 'Your text', font: 'Gabarito', weight: 800, size: 110, color: '#ffffff', back: '', edge: true, x: 0, y: 0, scale: 1, rot: 0, opacity: 1, anim: 'pop', ...o });
 export const tune = (f, o = {}) => ({ id: uid(), file: f.id, in: 0, out: f.length, speed: 1, vol: 1, level: false, fadeIn: 0, fadeOut: 0, duck: false, at: 0, ...o });
 
+// framed says which part of a picture is left after cropping, as shares of its width and height.
+// Left and right are the sides as they are seen, so a mirrored clip reads them the other way round.
+export function framed(c) {
+  const v = k => Math.max(0, Math.min(.45, c[k] || 0)), x = v(c.flip ? 'cropR' : 'cropL'), y = v('cropT');
+  return { x, y, w: 1 - x - v(c.flip ? 'cropL' : 'cropR'), h: 1 - y - v('cropB') };
+}
 export const long = c => (c.out - c.in) / c.speed;
 export const file = (p, c) => p.files.find(f => f.id === c.file);
 // lay says when each clip on the main row plays. A transition makes two clips overlap: mix is that overlap at the start, tail the one at the end.

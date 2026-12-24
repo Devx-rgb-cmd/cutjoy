@@ -33,7 +33,7 @@ If something is off, click a word to fix its spelling, cut it or bring it back. 
 - **Edit by reading.** Cutjoy writes down what you say. Pick words and cut them, and they leave the video.
 - **A timeline** with your video, pictures and clips on top, text and sound. Drag, trim, split, copy, undo.
 - **Text and captions** with fonts, colours, boxes, emoji and ways to come in. Captions light up word by word.
-- **Seven transitions**, filters, brightness, contrast, colour and warmth, slow zooms, round or circle clips.
+- **Seven transitions**, filters, brightness, contrast, colour and warmth, slow zooms, round or circle clips. Crop any side of a video or picture.
 - **Sound:** record your voice, two tunes and eight sound effects made for Cutjoy, fades, and music that goes quiet under talking. Speed changes keep your voice at its normal pitch.
 - **Four shapes:** tall, wide, square and portrait. Export from 720p to 4K, at 24, 30 or 60 pictures a second.
 - **Projects save themselves** in your browser. Clearing the browser's data removes them, so export what you want to keep.

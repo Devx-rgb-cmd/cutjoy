@@ -27,3 +27,11 @@ test('a hiss goes with the word that is spelled with it', async () => {
   const { side } = await import('../edit.js'), w = text => ({ text });
   assert.equal(side(w('more'), w('simple')), -1); assert.equal(side(w('tips,'), w('and')), 1); assert.equal(side(w('this'), w('sounds')), 0); assert.equal(side(w('simple'), w('tips')), 0); assert.equal(side(undefined, w('First')), -1);
 });
+
+test('cropping keeps the sides as they are seen, and stays through a split', () => {
+  const p = make([0, 8]); Object.assign(p.main[0], { cropL: .2, cropT: .1 });
+  const a = E.framed(p.main[0]); near(a.x, .2); near(a.w, .8); near(a.y, .1); near(a.h, .9);
+  p.main[0].flip = true; near(E.framed(p.main[0]).x, 0); near(E.framed(p.main[0]).w, .8);
+  near(E.framed({ cropL: 2, cropR: 2 }).w, .1, 'never cropped away to nothing'); near(E.framed({}).w, 1, 'an older project has no crop');
+  E.split(p, p.main[0].id, 4); assert.equal(p.main[1].cropL, .2);
+});

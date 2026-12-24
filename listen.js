@@ -5,7 +5,8 @@ const here = new URL('./vendor/', import.meta.url);
 env.allowRemoteModels = false; env.allowLocalModels = true; env.localModelPath = here.pathname; env.useBrowserCache = false;
 env.backends.onnx.wasm.wasmPaths = here.href; env.backends.onnx.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
 let ready;
-const start = () => ready ||= pipeline('automatic-speech-recognition', 'whisper-base.en', { dtype: 'q8', device: 'wasm' });
+// A load that failed, say with the internet gone on the first go, is tried again next time.
+const start = () => ready ||= pipeline('automatic-speech-recognition', 'whisper-base.en', { dtype: 'q8', device: 'wasm' }).catch(e => { ready = null; throw e; });
 onmessage = async ({ data: { pcm, id } }) => {
   try {
     const hear = await start(), rate = 16000, words = [], span = 28 * rate;

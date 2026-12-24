@@ -18,7 +18,7 @@ function changed(key) {
   groups = E.captions(p); now = Math.min(now, E.length(p)); if (sel && !E.find(p, sel)) sel = null; line(); if (!key) panel(); paint(); heads(); if (playing) { const t = now; stop(); play(t); }
   clearTimeout(saving); $('#kept').textContent = 'Saving'; saving = setTimeout(keep, 700);
 }
-async function keep() { if (shut) return; clearTimeout(saving); try { const c = document.createElement('canvas'); c.width = c.height = 88; const s = $('#screen'), k = 88 / Math.min(s.width, s.height); c.getContext('2d').drawImage(s, (88 - s.width * k) / 2, (88 - s.height * k) / 2, s.width * k, s.height * k); await store.saveProject(p, c.toDataURL('image/jpeg', .7)); $('#kept').textContent = 'Saved in this browser'; } catch (e) { $('#kept').textContent = 'Not saved'; note('This browser is out of room, so the project is not being saved. Export your video before you close the page.', true); } }
+async function keep() { if (shut || !past.length && !next.length && !p.files.length && p.name === 'New video') return; clearTimeout(saving); try { const c = document.createElement('canvas'); c.width = c.height = 88; const s = $('#screen'), k = 88 / Math.min(s.width, s.height); c.getContext('2d').drawImage(s, (88 - s.width * k) / 2, (88 - s.height * k) / 2, s.width * k, s.height * k); await store.saveProject(p, c.toDataURL('image/jpeg', .7)); $('#kept').textContent = 'Saved in this browser'; } catch (e) { $('#kept').textContent = 'Not saved'; note('This browser is out of room, so the project is not being saved. Export your video before you close the page.', true); } }
 function step(from, to) { if (!from.length) return; to.push(JSON.stringify(p)); p = JSON.parse(from.pop()); lastKey = null; picked = []; changed(); }
 function choose(id, quiet) { sel = id; if (id && !quiet) tab = 'Edit'; line(); panel(); paint(); heads(); }
 
@@ -26,8 +26,9 @@ let noting; function note(text, bad, part) { const b = $('#busy'); clearTimeout(
 
 // ---- Files
 async function add(files, where) {
-  const made = [];
-  for (const blob of files) { const name = blob.name || 'Recording'; try { note(`Opening ${name}`, false, 0); const [m, o] = await openFile(blob, name, x => note(`Opening ${name}`, false, x)), f = { id: E.uid(), name, ...m }; live.set(f.id, o); store.saveFile(f.id, blob).catch(() => note('This browser is out of room, so this file is only here until you close the page.', true)); made.push(f); note(''); thumbs(f.id, f, () => { line(); if (tab === 'Media') panel(); }).catch(() => {}); } catch (e) { console.error(e); note(e instanceof Trouble ? e.message : `${name} didn't open: ${e.message}`, true); } }
+  const made = [], bad = [];
+  for (const blob of files) { const name = blob.name || 'Recording'; try { note(`Opening ${name}`, false, 0); const [m, o] = await openFile(blob, name, x => note(`Opening ${name}`, false, x)), f = { id: E.uid(), name, ...m }; live.set(f.id, o); store.saveFile(f.id, blob).catch(() => note('This browser is out of room, so this file is only here until you close the page.', true)); made.push(f); note(''); thumbs(f.id, f, () => { line(); if (tab === 'Media') panel(); }).catch(() => {}); } catch (e) { console.error(e); bad.push(e instanceof Trouble ? e.message : `${name} didn't open: ${e.message}`); } }
+  if (bad.length) note(bad.join(' '), true);
   const empty = !E.length(p); if (made.length) act(p => { p.files.push(...made); for (const f of made) place(p, f, where); }); if (empty) whole(); return made;
 }
 function place(p, f, where) {
@@ -44,7 +45,9 @@ let ear; function listen(f) { // writes down what is said in a file
     const pcm = await resample(mono(live.get(id).audio), RATE, 16000); ear.postMessage({ pcm, id }, [pcm.buffer]);
   });
 }
-async function write() {
+// Pressing again while it is still listening waits for the same answer, instead of asking twice.
+let writing; const write = () => writing ||= writeDown().finally(() => { writing = null; });
+async function writeDown() {
   const todo = [...new Set(p.main.map(c => c.file))].map(id => E.file(p, { file: id })).filter(f => f.kind === 'video' && live.get(f.id)?.audio && f.loud?.length && !f.words); if (!todo.length) return p.files.some(f => f.words);
   for (const f of todo) { note('Getting the speech reader ready. The first time takes a little longer.', false, 0); try { const words = await listen(f); act(p => { const g = E.file(p, { file: f.id }); if (!g) return; g.words = words; if (words.length) { g.talk = true; for (const r of ['main', 'over']) for (const c of p[r]) if (c.file === g.id) c.level = true; } }); } catch (e) { note(`Couldn't write down the words: ${e.message}`, true); return false; } }
   note(E.spoken(p).length ? 'Done. Every word is here.' : 'No talking was found.'); return true;
@@ -94,6 +97,7 @@ function item(c, row, start, end, top, same) {
   Object.assign(b.style, { left: start * pps + 'px', width: w + 'px', height: HIGH[row] + 'px', top: top + 'px' }); b.onpointerdown = e => grab(e, c.id, row); b.onkeydown = e => { if (e.key === 'Enter') choose(c.id); }; return b;
 }
 function line() {
+  const held = document.activeElement?.closest('.it')?.dataset.id; // the clip the keyboard is on
   const len = E.length(p), s = $('#scroll'), wide = Math.max(s.clientWidth, (Math.max(len, ...p.sound.map(c => c.at + Math.min(E.long(c), 30))) + 6) * pps); $('#tl').style.width = wide + 'px';
   const gap = [.1, .5, 1, 2, 5, 10, 15, 30, 60, 120, 300].find(g => g * pps > 74) || 600, rule = []; for (let t = 0; t * pps < wide; t += gap) rule.push(el('span', { textContent: gap < 1 ? clock(t) : clock(t).slice(0, -2), style: `left:${t * pps}px` })); $('#rule').replaceChildren(...rule);
   for (const r of document.querySelectorAll('.row')) {
@@ -103,6 +107,7 @@ function line() {
     r.style.height = p[row].length || row === 'main' ? count * (HIGH[row] + 3) + 'px' : '0'; r.replaceChildren(...kids);
   }
   for (const id of cache.keys()) if (!E.find(p, id)) cache.delete(id);
+  if (held) document.querySelector(`.it[data-id="${held}"]`)?.focus({ preventScroll: true });
 }
 const at = e => (e.clientX - $('#tl').getBoundingClientRect().left) / pps;
 function grab(e, id, row) {
@@ -130,7 +135,13 @@ async function clean() { const has = sel && E.find(p, sel)?.row === 'main' ? sel
 // ---- The side panel
 const TABS = { Media: media, Text: text, Sound: sound, Captions: capt, Words: script, Edit: edit, Cut: cuts }; let said = [];
 function tabs() { $('#tabs').replaceChildren(...Object.keys(TABS).filter(k => k !== 'Cut' && (k !== 'Edit' || sel)).map(k => el('button', { textContent: k, role: 'tab', 'aria-selected': String(k === tab), onclick: () => { tab = k; panel(); heads(); } }))); }
-function panel() { if ((tab === 'Edit' || tab === 'Cut') && !sel) tab = 'Media'; const top = $('#panel').scrollTop, same = $('#panel').dataset.t === tab + sel; tabs(); $('#panel').replaceChildren(...TABS[tab]().filter(Boolean)); $('#panel').dataset.t = tab + sel; $('#panel').scrollTop = same ? top : 0; }
+function panel() {
+  if ((tab === 'Edit' || tab === 'Cut') && !sel) tab = 'Media'; const top = $('#panel').scrollTop, same = $('#panel').dataset.t === tab + sel;
+  // These buttons are made again each time, so someone using the keyboard is put back where they were. A mouse click is left alone, so Space still plays.
+  const all = () => [...$('#panel').querySelectorAll('button,input,select,textarea')], on = document.activeElement?.matches(':focus-visible') ? document.activeElement : null, at = same ? all().indexOf(on) : -1, onTab = $('#tabs').contains(on);
+  tabs(); $('#panel').replaceChildren(...TABS[tab]().filter(Boolean)); $('#panel').dataset.t = tab + sel; $('#panel').scrollTop = same ? top : 0;
+  if (onTab) $('#tabs [aria-selected=true]')?.focus(); else if (at >= 0) all()[at]?.focus({ preventScroll: true });
+}
 const h2 = t => el('h2', { textContent: t }), say = t => el('p', { textContent: t }), btn = (t, onclick, className = '') => el('button', { textContent: t, onclick, className }), picks = (list, on, is) => el('div', { className: 'pick' }, ...list.map(([v, t]) => el('button', { textContent: t || cap(v), onclick: () => on(v), 'aria-pressed': String(is === v) })));
 const change = (k, v, key) => act(p => { E.find(p, sel).c[k] = v; }, key);
 function slide(label, k, min, max, by, show, on = change, val = E.find(p, sel)?.c[k]) { const o = el('output', { textContent: show(val) }), i = el('input', { type: 'range', min, max, step: by, value: val, id: 's-' + k }); i.oninput = () => { o.textContent = show(+i.value); on(k, +i.value, 's-' + k + sel); }; i.ondblclick = null; return el('div', { className: 'set' }, el('label', { textContent: label, htmlFor: i.id }), i, o); }
@@ -161,6 +172,7 @@ function edit() {
   if (seen) { out.push(h2('How it comes in'), picks([['none', 'Just there'], ['pop'], ['fade'], ['rise'], ['slide'], ...(row === 'text' ? [['type', 'Typing']] : [])], v => { change('anim', v); if (v !== 'none') hear(sel); }, c.anim)); }
   if (row !== 'text') { const rate = f.kind !== 'image' && !f.tune; if (f.kind !== 'image') { out.push(h2('Sound'), live.get(f.id)?.audio ? slide('Volume', 'vol', 0, 2, .05, pct) : say('This clip has no sound.')); if (live.get(f.id)?.audio) { if (f.loud?.length) out.push(tick('Even out the voice', 'level')); if (row === 'sound') out.push(tick('Quieter while someone talks', 'duck')); out.push(slide('Fade in', 'fadeIn', 0, 5, .1, sec), slide('Fade out', 'fadeOut', 0, 5, .1, sec)); } } if (rate) out.push(h2('Speed'), slide('Speed', 'speed', .25, 4, .05, v => v.toFixed(2) + 'x', (k, v, key) => act(p => E.speed(p, sel, v), key)), picks([[.5, '0.5x'], [1, 'Normal'], [1.25, '1.25x'], [1.5, '1.5x'], [2, '2x']], v => { act(p => E.speed(p, sel, v)); }, c.speed)); }
   if (seen) out.push(h2('Place'), row !== 'text' ? seg('Picture', 'fit', [['fill', 'Fill'], ['fit', 'Whole'], ['blur', 'Blur sides']]) : null, slide('Size', 'scale', .05, 4, .01, pct), slide('Turn', 'rot', -180, 180, 1, v => Math.round(v) + '°'), slide('See-through', 'opacity', 0, 1, .01, pct), row !== 'text' ? tick('Mirror', 'flip') : null, btn('Put it back in the middle', () => act(p => Object.assign(E.find(p, sel).c, { x: 0, y: 0, rot: 0, scale: 1 }))));
+  if (seen && row !== 'text') out.push(h2('Crop'), ...[['Left', 'cropL'], ['Right', 'cropR'], ['Top', 'cropT'], ['Bottom', 'cropB']].map(([t, k]) => slide(t, k, 0, .45, .01, pct, change, c[k] || 0)), btn('No crop', () => act(p => Object.assign(E.find(p, sel).c, { cropL: 0, cropR: 0, cropT: 0, cropB: 0 }))));
   if (seen && row !== 'text') out.push(h2('Look'), picks(Object.keys(FILTERS).map(k => [k]), v => change('filter', v), c.filter), slide('Brightness', 'bright', .3, 2, .01, pct), slide('Contrast', 'contrast', .3, 2, .01, pct), slide('Colour', 'color', 0, 2.5, .01, pct), slide('Warmth', 'warm', -1, 1, .02, pct), seg('Camera', 'move', [['none', 'Still'], ['in', 'Move in'], ['out', 'Move out']]), seg('Edges', 'shape', [['none', 'Square'], ['round', 'Round'], ['circle', 'Circle']]), btn(row === 'main' ? 'Move on top of the video' : 'Move to the main row', () => { act(p => E.lift(p, sel)); }, 'wide'));
   return out;
 }
@@ -195,7 +207,7 @@ $('#name').oninput = e => { p.name = e.target.value; clearTimeout(saving); savin
 $('#undo').onclick = () => step(past, next); $('#redo').onclick = () => step(next, past); $('#all').onclick = start; $('#go').onclick = () => playing ? stop() : play(); $('#back').onclick = () => seek(now - 1 / 30); $('#fore').onclick = () => seek(now + 1 / 30); $('#split').onclick = cut; $('#dup').onclick = dup; $('#del').onclick = del; $('#tidy').onclick = clean;
 addEventListener('keydown', e => {
   if (e.target.matches('input:not([type=range]):not([type=checkbox]),textarea,select') || document.querySelector('dialog[open]')) return; const k = e.key.toLowerCase(), c = e.ctrlKey || e.metaKey, go = f => { e.preventDefault(); f(); };
-  if (c && k === 'z') go(() => e.shiftKey ? step(next, past) : step(past, next)); else if (c && k === 'y') go(() => step(next, past)); else if (c && k === 'd') go(dup); else if (c) return; else if (k === ' ') { if (!e.target.matches('button')) go(() => playing ? stop() : play()); } else if (k === 's') go(cut); else if (k === 'delete' || k === 'backspace') go(del); else if (e.target.matches('input')) return; else if (k === 'arrowleft') go(() => seek(now - (e.shiftKey ? 1 : 1 / 30))); else if (k === 'arrowright') go(() => seek(now + (e.shiftKey ? 1 : 1 / 30))); else if (k === 'home') go(() => seek(0)); else if (k === 'end') go(() => seek(E.length(p)));
+  if (c && k === 'z') go(() => e.shiftKey ? step(next, past) : step(past, next)); else if (c && k === 'y') go(() => step(next, past)); else if (c && k === 'd') go(dup); else if (c) return; else if (k === ' ') { if (!e.target.matches('button,[type=checkbox]')) go(() => playing ? stop() : play()); } else if (k === 's') go(cut); else if (k === 'delete' || k === 'backspace') go(del); else if (e.target.matches('input')) return; else if (k === 'arrowleft') go(() => seek(now - (e.shiftKey ? 1 : 1 / 30))); else if (k === 'arrowright') go(() => seek(now + (e.shiftKey ? 1 : 1 / 30))); else if (k === 'home') go(() => seek(0)); else if (k === 'end') go(() => seek(E.length(p)));
 });
 let depth = 0; addEventListener('dragenter', e => { if (e.dataTransfer?.types.includes('Files')) { depth++; $('#veil').hidden = false; } }); addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; $('#veil').hidden = true; } }); addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', async e => { e.preventDefault(); depth = 0; $('#veil').hidden = true; const f = [...e.dataTransfer.files]; if (!f.length) return; if (shut) await open(E.project()); add(f, p.main.length ? undefined : 'end'); });

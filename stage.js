@@ -1,6 +1,6 @@
 // Shows, plays and saves a project. The preview and the finished file go through the same drawing and the same sound, so they match.
 import { Input, BlobSource, ALL_FORMATS, CanvasSink, AudioBufferSink, Output, Mp4OutputFormat, BufferTarget, CanvasSource, AudioBufferSource, canEncodeAudio, canEncodeVideo } from './vendor/mediabunny.js';
-import { lay, long, length, file, captions } from './edit.js';
+import { lay, long, length, file, captions, framed } from './edit.js';
 import { caption, resample, Trouble, RATE } from './film.js';
 import { voiced } from './plan.js';
 import { loop, effect } from './tune.js';
@@ -98,7 +98,7 @@ export class Stage {
     const out = lay(p).filter(x => t >= x.start - 1e-6 && t < x.end - 1e-6).map(x => ({ ...x, main: true })); return [...out, ...p.over.filter(c => t >= c.at && t < c.at + long(c)).map(c => ({ c, start: c.at, end: c.at + long(c), mix: 0 }))];
   }
   reel(p, x) {
-    const f = file(p, x.c), o = live.get(x.c.file); if (!o?.video) return null; const k = Math.min(1, (x.c.fit === 'fill' ? Math.max(p.w / f.w, p.h / f.h) : Math.min(p.w / f.w, p.h / f.h)) * x.c.scale * this.q * 1.1), step = Math.max(.1, Math.ceil(k * 8) / 8), key = x.c.file + step; let r = this.reels.get(x.c.id);
+    const f = file(p, x.c), o = live.get(x.c.file); if (!o?.video) return null; const cut = framed(x.c), wide = p.w / (f.w * cut.w), tall = p.h / (f.h * cut.h), k = Math.min(1, (x.c.fit === 'fill' ? Math.max(wide, tall) : Math.min(wide, tall)) * x.c.scale * this.q * 1.1), step = Math.max(.1, Math.ceil(k * 8) / 8), key = x.c.file + step; let r = this.reels.get(x.c.id);
     if (r?.key !== key) { r?.close(); r = new Reel(o.video, Math.max(2, Math.round(f.w * step)), Math.max(2, Math.round(f.h * step))); r.key = key; this.reels.set(x.c.id, r); } return r;
   }
   src = (x, t) => clamp(x.c.in + (t - x.start) * x.c.speed, x.c.in, x.c.out - .001);
@@ -130,13 +130,14 @@ export class Stage {
   }
   clip(p, t, x) {
     const { g } = this, { c } = x, f = file(p, c), o = live.get(c.file), pic = o?.img || this.reels.get(c.id)?.cur?.canvas, fade = this.fade ?? 1; this.fade = null; if (!f || !pic) return;
-    const len = x.end - x.start, s = t - x.start, e = enter(c.anim, s, len), all = Math.max(p.w / f.w, p.h / f.h), fit = Math.min(p.w / f.w, p.h / f.h), go = c.move === 'in' ? 1 + .14 * s / len : c.move === 'out' ? 1.14 - .14 * s / len : 1;
-    const k = (c.fit === 'fill' ? all : fit) * c.scale * e.scale * go, w = f.w * k, h = f.h * k, cx = p.w * (.5 + c.x + e.dx), cy = p.h * (.5 + c.y + e.dy);
+    const cut = framed(c), fw = f.w * cut.w, fh = f.h * cut.h, part = [pic.width * cut.x, pic.height * cut.y, pic.width * cut.w, pic.height * cut.h];
+    const len = x.end - x.start, s = t - x.start, e = enter(c.anim, s, len), all = Math.max(p.w / fw, p.h / fh), fit = Math.min(p.w / fw, p.h / fh), go = c.move === 'in' ? 1 + .14 * s / len : c.move === 'out' ? 1.14 - .14 * s / len : 1;
+    const k = (c.fit === 'fill' ? all : fit) * c.scale * e.scale * go, w = fw * k, h = fh * k, cx = p.w * (.5 + c.x + e.dx), cy = p.h * (.5 + c.y + e.dy);
     g.save(); g.globalAlpha = c.opacity * e.alpha * fade;
-    if (c.fit === 'blur' && all / fit > 1.02) { const tg = this.tiny.getContext('2d'), r = Math.max(27 / f.w, 48 / f.h); tg.drawImage(pic, (27 - f.w * r) / 2, (48 - f.h * r) / 2, f.w * r, f.h * r); g.filter = `blur(${28 * this.q}px) brightness(.6)`; g.drawImage(this.tiny, -60, -60, p.w + 120, p.h + 120); }
+    if (c.fit === 'blur' && all / fit > 1.02) { const tg = this.tiny.getContext('2d'), r = Math.max(27 / fw, 48 / fh); tg.drawImage(pic, ...part, (27 - fw * r) / 2, (48 - fh * r) / 2, fw * r, fh * r); g.filter = `blur(${28 * this.q}px) brightness(.6)`; g.drawImage(this.tiny, -60, -60, p.w + 120, p.h + 120); }
     g.translate(cx, cy); g.rotate(c.rot * Math.PI / 180); if (c.flip) g.scale(-1, 1); g.filter = filter(c);
     if (c.shape !== 'none') { g.beginPath(); if (c.shape === 'circle') g.arc(0, 0, Math.min(w, h) / 2, 0, 7); else g.roundRect(-w / 2, -h / 2, w, h, Math.min(w, h) * .08); g.clip(); }
-    g.drawImage(pic, -w / 2, -h / 2, w, h); g.restore(); const round = c.shape === 'circle' ? Math.min(w, h) : 0; this.bounds.set(c.id, { x: cx, y: cy, w: round || w, h: round || h, rot: c.rot });
+    g.drawImage(pic, ...part, -w / 2, -h / 2, w, h); g.restore(); const round = c.shape === 'circle' ? Math.min(w, h) : 0; this.bounds.set(c.id, { x: cx, y: cy, w: round || w, h: round || h, rot: c.rot });
   }
   text(p, t, c) {
     const { g } = this, s = t - c.at, e = enter(c.anim, s, long(c)), u = Math.min(p.w, p.h) / 1080, size = c.size * c.scale * u; g.save(); g.font = `${c.weight} ${size}px ${c.font === 'Gabarito' ? 'Gabarito,' : `"${c.font}",`}system-ui,sans-serif`; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.textAlign = 'center';
